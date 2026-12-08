@@ -416,6 +416,13 @@ class GuestController extends Controller
                 ->with('error', 'Error en la validación del archivo CSV.');
 
         } catch (\Exception $e) {
+            \Log::error('Importación de invitados: error en controlador', [
+                'event_id' => $event->id,
+                'exception' => get_class($e),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             return back()
                 ->with('error', 'Error al procesar el archivo: ' . $e->getMessage());
         }
