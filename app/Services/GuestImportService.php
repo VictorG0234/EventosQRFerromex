@@ -272,18 +272,21 @@ class GuestImportService
             throw new \Exception("Ya existe un invitado con el número de empleado {$data['numero_empleado']} en la compañía {$data['compania']}");
         }
 
+        // Las columnas opcionales vacías deben guardarse como NULL (MySQL estricto rechaza '' en fechas)
+        $nullable = fn ($value) => ($value === null || trim((string) $value) === '') ? null : $value;
+
         return Guest::create([
             'event_id' => $event->id,
             'compania' => $data['compania'],
             'numero_empleado' => $data['numero_empleado'],
             'nombre_completo' => $data['nombre_completo'],
-            'correo' => $data['correo'],
+            'correo' => $nullable($data['correo']),
             'puesto' => $data['puesto'],
-            'nivel_de_puesto' => $data['nivel_de_puesto'],
+            'nivel_de_puesto' => $nullable($data['nivel_de_puesto']),
             'localidad' => $data['localidad'],
-            'fecha_alta' => $data['fecha_alta'],
-            'descripcion' => $data['descripcion'],
-            'categoria_rifa' => $data['categoria_rifa'],
+            'fecha_alta' => $nullable($data['fecha_alta']),
+            'descripcion' => $nullable($data['descripcion']),
+            'categoria_rifa' => $nullable($data['categoria_rifa']),
         ]);
     }
 
