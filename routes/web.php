@@ -144,6 +144,7 @@ Route::middleware('auth')->group(function () {
     Route::post('events/{event}/guests/preview', [GuestController::class, 'preview'])->name('events.guests.preview');
     // TEMPORAL: solo para pruebas, retirar antes de producción
     Route::post('events/{event}/guests/simulate-attendance', [GuestController::class, 'simulateAttendance'])->name('events.guests.simulate-attendance');
+    Route::post('events/{event}/guests/reset-attendance', [GuestController::class, 'resetAttendance'])->name('events.guests.reset-attendance');
     Route::get('events/{event}/guests/find-by-employee', [GuestController::class, 'findByEmployee'])->name('events.guests.find-by-employee');
     Route::get('events/{event}/guests/{guest}', [GuestController::class, 'show'])->name('events.guests.show');
     Route::get('events/{event}/guests/{guest}/edit', [GuestController::class, 'edit'])->name('events.guests.edit');

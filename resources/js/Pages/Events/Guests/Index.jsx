@@ -25,6 +25,17 @@ export default function Index({ auth, event, guests, filters, flash }) {
     const [search, setSearch] = useState(filters?.search || '');
     const [filter, setFilter] = useState(filters?.filter || 'all');
     const [processing, setProcessing] = useState(false);
+    const [resettingAttendance, setResettingAttendance] = useState(false);
+
+    const resetAttendance = () => {
+        if (!confirm('¿Reiniciar todas las asistencias de este evento?\n\nSe eliminarán los registros de asistencia, incluidos los acompañantes. Se conservarán los invitados y las rifas. Esta acción no se puede deshacer.')) return;
+
+        setResettingAttendance(true);
+        router.post(route('events.guests.reset-attendance', event.id), { confirmed: true }, {
+            preserveScroll: true,
+            onFinish: () => setResettingAttendance(false),
+        });
+    };
 
     // Debounce para la búsqueda (esperar 500ms después de que el usuario deje de escribir)
     const debouncedSearch = useDebouncedCallback((value) => {
@@ -192,6 +203,14 @@ export default function Index({ auth, event, guests, filters, flash }) {
                                 </div>
                                 
                                 <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={resetAttendance}
+                                        disabled={resettingAttendance}
+                                        className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                                    >
+                                        {resettingAttendance ? 'Reiniciando...' : 'Reiniciar asistencias'}
+                                    </button>
                                     {/* TEMPORAL: botones de prueba, retirar antes de producción */}
                                     {[100, 85].map((pct) => (
                                         <button
