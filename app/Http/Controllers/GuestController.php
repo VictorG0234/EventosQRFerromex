@@ -314,6 +314,22 @@ class GuestController extends Controller
         return back()->with('success', "Asistencia simulada: {$now} de {$total} invitados con asistencia.");
     }
 
+    public function resetAttendance(Request $request, Event $event)
+    {
+        $this->authorize('update', $event);
+        $request->validate(['confirmed' => ['required', 'accepted']]);
+
+        try {
+            $deleted = $event->attendances()->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+
+            return back()->with('error', 'No se pudieron reiniciar las asistencias.');
+        }
+
+        return back()->with('success', "Asistencias reiniciadas: {$deleted} registro(s) eliminados.");
+    }
+
     public function destroy(Event $event, Guest $guest)
     {
         $this->authorize('view', $event);
