@@ -43,14 +43,14 @@ class GuestImportService
             
             $results['total'] = $dataRows->count();
 
-            Log::info('Importación de invitados: inicio', [
-                'event_id' => $event->id,
-                'file' => $file->getClientOriginalName(),
-                'size' => $file->getSize(),
-                'rows_read' => $data->count(),
-                'has_headers' => $hasHeaders,
-                'first_row' => $firstRow,
-            ]);
+            // Log::info('Importación de invitados: inicio', [
+            // 'event_id' => $event->id,
+            // 'file' => $file->getClientOriginalName(),
+            // 'size' => $file->getSize(),
+            // 'rows_read' => $data->count(),
+            // 'has_headers' => $hasHeaders,
+            // 'first_row' => $firstRow,
+            // ]);
 
             foreach ($dataRows as $index => $row) {
                 $rowNumber = $index + ($hasHeaders ? 2 : 1);
@@ -85,14 +85,14 @@ class GuestImportService
                     $results['imported']++;
                     
                 } catch (\Throwable $e) {
-                    Log::warning('Importación de invitados: fila fallida', [
-                        'event_id' => $event->id,
-                        'row' => $rowNumber,
-                        'exception' => get_class($e),
-                        'error' => $e->getMessage(),
-                        'at' => $e->getFile() . ':' . $e->getLine(),
-                        'data' => $row->toArray(),
-                    ]);
+                    // Log::warning('Importación de invitados: fila fallida', [
+                    // 'event_id' => $event->id,
+                    // 'row' => $rowNumber,
+                    // 'exception' => get_class($e),
+                    // 'error' => $e->getMessage(),
+                    // 'at' => $e->getFile() . ':' . $e->getLine(),
+                    // 'data' => $row->toArray(),
+                    // ]);
                     $results['errors'][] = [
                         'row' => $rowNumber,
                         'data' => $row->toArray(),
@@ -101,20 +101,20 @@ class GuestImportService
                 }
             }
 
-            Log::info('Importación de invitados: fin', [
-                'event_id' => $event->id,
-                'total' => $results['total'],
-                'imported' => $results['imported'],
-                'errors' => count($results['errors']),
-            ]);
+            // Log::info('Importación de invitados: fin', [
+            // 'event_id' => $event->id,
+            // 'total' => $results['total'],
+            // 'imported' => $results['imported'],
+            // 'errors' => count($results['errors']),
+            // ]);
             
         } catch (\Throwable $e) {
-            Log::error('Importación de invitados: error general', [
-                'event_id' => $event->id,
-                'exception' => get_class($e),
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
+            // Log::error('Importación de invitados: error general', [
+            // 'event_id' => $event->id,
+            // 'exception' => get_class($e),
+            // 'error' => $e->getMessage(),
+            // 'trace' => $e->getTraceAsString(),
+            // ]);
             $results['errors'][] = [
                 'row' => 0,
                 'data' => [],
