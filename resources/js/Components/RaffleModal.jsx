@@ -23,6 +23,10 @@ export default function RaffleModal({
     const [isLoading, setIsLoading] = useState(true);
     const [showButtons, setShowButtons] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
+    const [isSubmittingDraw, setIsSubmittingDraw] = useState(false);
+    const [drawError, setDrawError] = useState(null);
+    const [drawNeedsReload, setDrawNeedsReload] = useState(false);
+    const [confirmationError, setConfirmationError] = useState(null);
     const animationIntervalRef = useRef(null);
     const autoStartedRef = useRef(false);
     const audioRef = useRef(null);
@@ -65,6 +69,10 @@ export default function RaffleModal({
             setIsLoading(true);
             setShowButtons(false);
             setIsConfirming(false);
+            setIsSubmittingDraw(false);
+            setDrawError(null);
+            setDrawNeedsReload(false);
+            setConfirmationError(null);
             autoStartedRef.current = false;
             if (animationIntervalRef.current) {
                 cancelAnimationFrame(animationIntervalRef.current);
@@ -96,6 +104,45 @@ export default function RaffleModal({
             return;
         }
 
+        setIsRaffling(true);
+        setIsSubmittingDraw(true);
+        setDrawError(null);
+        setDrawNeedsReload(false);
+        setConfirmationError(null);
+
+        let raffleResult;
+        try {
+            const response = await axios.post(
+                route('events.raffle.draw-single', [event.id, selectedPrizeCard.prizeId]),
+                {
+                    card_index: selectedPrizeCard.index - 1,
+                    reset_previous: selectedPrizeCard.isWon
+                },
+                { skipSessionExpiredReload: true }
+            );
+
+            raffleResult = response.data;
+            if (!raffleResult.success || !raffleResult.winner || !raffleResult.entry_id) {
+                throw new Error(raffleResult.message || raffleResult.error || 'El servidor no devolvió un ganador.');
+            }
+        } catch (error) {
+            setIsRaffling(false);
+            setIsSubmittingDraw(false);
+
+            const errorMessage = error.response?.status === 419
+                ? 'La sesión expiró antes de iniciar el sorteo. No se inició la animación ni se confirmó un ganador. Recarga la página e inicia sesión de nuevo.'
+                : error.response?.data?.message ||
+                    error.response?.data?.error ||
+                    error.message ||
+                    'No se pudo obtener el resultado del sorteo.';
+
+            setDrawError(errorMessage);
+            setDrawNeedsReload(error.response?.status === 419);
+            return;
+        }
+
+        setIsSubmittingDraw(false);
+
         // Reproducir audio al iniciar la rifa
         if (audioRef.current && appearance.sound_enabled) {
             try {
@@ -112,17 +159,13 @@ export default function RaffleModal({
             }
         }
 
-        setIsAnimating(true);
         setWinner(null);
-        // Iniciar con un índice aleatorio en lugar de 0 para que se vea movimiento inmediato
+        setIsAnimating(true);
         setCurrentNameIndex(Math.floor(Math.random() * attendees.length));
-        setIsRaffling(true);
 
-        // Iniciar la animación inmediatamente mientras se hace el fetch en paralelo
-        // Usar una variable mutable para el índice del ganador que se actualizará cuando llegue el resultado
-        let finalWinnerIndex = 0;
-        let raffleResult = null;
-        let winnerReceived = false;
+        const winnerIndex = attendees.findIndex(a => a.id === raffleResult.winner.id);
+        let finalWinnerIndex = winnerIndex >= 0 ? winnerIndex : 0;
+        let winnerReceived = true;
 
         // Iniciar la animación de nombres aleatorios inmediatamente
         const totalDuration = 10000; // 10 segundos
@@ -236,43 +279,6 @@ export default function RaffleModal({
         // Iniciar la animación con requestAnimationFrame para mejor rendimiento
         animationIntervalRef.current = requestAnimationFrame(animate);
 
-        // Hacer la petición en paralelo mientras la animación ya está corriendo
-        try {
-            const response = await axios.post(route('events.raffle.draw-single', [event.id, selectedPrizeCard.prizeId]), {
-                card_index: selectedPrizeCard.index - 1,
-                reset_previous: selectedPrizeCard.isWon
-            });
-
-            raffleResult = response.data;
-
-            if (!raffleResult.success) {
-                setIsAnimating(false);
-                setIsRaffling(false);
-                if (animationIntervalRef.current) {
-                    cancelAnimationFrame(animationIntervalRef.current);
-                }
-                toast.error(raffleResult.message || raffleResult.error || 'Error al realizar la rifa');
-                return;
-            }
-        } catch (error) {
-            setIsAnimating(false);
-            setIsRaffling(false);
-            if (animationIntervalRef.current) {
-                cancelAnimationFrame(animationIntervalRef.current);
-            }
-            
-            const errorMessage = error.response?.data?.message || 
-                               error.response?.data?.error || 
-                               error.message || 
-                               'Error al realizar la rifa';
-            toast.error(errorMessage);
-            return;
-        }
-
-            // Encontrar el índice del ganador en la lista de asistentes
-            const winnerIndex = attendees.findIndex(a => a.id === raffleResult.winner.id);
-            finalWinnerIndex = winnerIndex >= 0 ? winnerIndex : 0;
-            winnerReceived = true; // Marcar que ya tenemos el ganador
     };
 
     const handleCloseModal = () => {
@@ -299,11 +305,12 @@ export default function RaffleModal({
         }
 
         setIsConfirming(true);
+        setConfirmationError(null);
         try {
             const response = await axios.post(route('events.raffle.confirm-winner', [event.id, selectedPrizeCard.prizeId]), {
                 entry_id: winnerEntryId,
                 send_notification: true
-            });
+            }, { skipSessionExpiredReload: true });
 
             const result = response.data;
 
@@ -316,10 +323,13 @@ export default function RaffleModal({
                 setIsConfirming(false);
             }
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 
-                               error.response?.data?.error || 
-                               error.message || 
-                               'Error al confirmar el ganador';
+            const errorMessage = error.response?.status === 419
+                ? 'La sesión expiró antes de confirmar. Este ganador aún no está confirmado en la base de datos; no entregues el premio hasta confirmar correctamente.'
+                : error.response?.data?.message ||
+                    error.response?.data?.error ||
+                    error.message ||
+                    'Error al confirmar el ganador';
+            setConfirmationError(errorMessage);
             toast.error(errorMessage);
             setIsConfirming(false);
         }
@@ -400,6 +410,24 @@ export default function RaffleModal({
                         {appearance.title}
                     </p>
 
+                    {isSubmittingDraw && !isAnimating && (
+                        <div className="my-8 text-center text-lg font-medium" role="status">
+                            Conectando con el servidor para seleccionar al ganador...
+                        </div>
+                    )}
+
+                    {drawError && !isRaffling && !winner && (
+                        <div className="my-6 text-center" role="alert">
+                            <p className="mb-4 text-sm text-red-600">{drawError}</p>
+                            <Button
+                                onClick={drawNeedsReload ? () => window.location.reload() : startRaffleAnimation}
+                                variant="outline"
+                            >
+                                {drawNeedsReload ? 'Recargar página' : 'Reintentar sorteo'}
+                            </Button>
+                        </div>
+                    )}
+
                     {/* Estado durante animación */}
                     {isAnimating && !winner && (
                         <>
@@ -477,6 +505,11 @@ export default function RaffleModal({
                                     Volver a rifar
                                 </Button>
                             </div>
+                            {confirmationError && (
+                                <p className="mt-3 text-center text-sm text-red-600" role="alert">
+                                    {confirmationError}
+                                </p>
+                            )}
                         </>
                     )}
                 </div>
