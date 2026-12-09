@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/Components/ui/progress';
 import { ArrowLeft, Gift, Trophy, Users, Play, UserCheck, Mail, Clock, CheckCircle, XCircle, RotateCcw, Trash2, Crown, AlertTriangle, Sparkles, RefreshCw, Eye } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { xsrfHeaders } from '@/lib/csrf';
 
 export default function RaffleShow({ auth, event, prize, eligible_guests, validation, results }) {
     const { flash } = usePage().props;
@@ -92,7 +93,7 @@ export default function RaffleShow({ auth, event, prize, eligible_guests, valida
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    ...xsrfHeaders(),
                 },
                 body: JSON.stringify({
                     quantity: data.quantity,
@@ -110,7 +111,7 @@ export default function RaffleShow({ auth, event, prize, eligible_guests, valida
                 toast.error(result.message);
             }
         } catch (error) {
-            toast.error('Error al realizar la rifa');
+            toast.error('Error al realizar la rifa: ' + error.message);
         } finally {
             setIsDrawing(false);
         }

@@ -6,6 +6,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFoo
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Trophy, Sparkles, ArrowLeft, Users, CheckCircle, RefreshCw, Search, Package } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { xsrfHeaders } from '@/lib/csrf';
 
 export default function DrawGeneral({ auth, event, winners, winners_count, eligible_count, can_raffle, general_prizes_count, available_prizes_count, unassigned_winners_count }) {
     const { flash } = usePage().props;
@@ -89,7 +90,7 @@ export default function DrawGeneral({ auth, event, winners, winners_count, eligi
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    ...xsrfHeaders(),
                 },
                 body: JSON.stringify({
                     winners_count: numWinners,
@@ -136,7 +137,7 @@ export default function DrawGeneral({ auth, event, winners, winners_count, eligi
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    ...xsrfHeaders(),
                 },
                 body: JSON.stringify({
                     guest_id: winnerId
@@ -156,7 +157,7 @@ export default function DrawGeneral({ auth, event, winners, winners_count, eligi
             }
         } catch (error) {
             console.error('Error:', error);
-            toast.error('Error al marcar el premio como entregado');
+            toast.error('Error al marcar el premio como entregado: ' + error.message);
         } finally {
             setDeliveringPrize(null);
         }
@@ -183,7 +184,7 @@ export default function DrawGeneral({ auth, event, winners, winners_count, eligi
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    ...xsrfHeaders(),
                 },
                 body: JSON.stringify({
                     guest_id: selectedWinnerId

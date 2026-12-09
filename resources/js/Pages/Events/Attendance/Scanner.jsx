@@ -59,14 +59,6 @@ export default function Scanner({ auth, event, statistics }) {
         }
     }, [flash]);
 
-    // Configurar axios con el token CSRF
-    useEffect(() => {
-        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        if (token) {
-            axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
-        }
-    }, []);
-
     // Sonidos
     const playSound = (type) => {
         if (!soundEnabled) return;
@@ -309,12 +301,10 @@ export default function Scanner({ auth, event, statistics }) {
         console.log(`🔒 QR bloqueado por ${SCAN_COOLDOWN_MS/1000}s:`, qrData.substring(0, 20) + '...');
         
         try {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const response = await axios.post(route('events.attendance.scan', event.id), {
                 qr_data: qrData
             }, {
                 headers: {
-                    'X-CSRF-TOKEN': csrfToken,
                     'Content-Type': 'application/json'
                 }
             });
