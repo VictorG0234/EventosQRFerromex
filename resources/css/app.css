@@ -42,8 +42,6 @@
         flex-direction: column;
         align-items: center;
         padding: 0 clamp(12px, 4vw, 60px);
-        /* Centra el contenido sobre la estrella del fondo mostrado. */
-        padding-right: calc(clamp(12px, 4vw, 60px) + 7.4%);
     }
 
     .raffle-modal-close {
@@ -76,6 +74,11 @@
         align-items: center;
         justify-content: safe flex-end;
         overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .raffle-header::-webkit-scrollbar {
+        display: none;
     }
 
     .raffle-header > * {
@@ -135,6 +138,7 @@
         align-items: center;
         gap: clamp(6px, 1.5vh, 16px);
         overflow-y: auto;
+        scrollbar-gutter: stable both-edges;
     }
 
     .raffle-result > * {
