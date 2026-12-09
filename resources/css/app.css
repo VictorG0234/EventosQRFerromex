@@ -72,6 +72,9 @@
         max-height: 60px;
         width: auto;
         object-fit: contain;
+        background-color: #fff;
+        border-radius: 0.5rem;
+        padding: 0.25rem 0.75rem;
         transition: max-height 0.5s ease, transform 0.5s ease;
     }
 
@@ -79,6 +82,9 @@
         max-height: 90px;
         width: auto;
         object-fit: contain;
+        background-color: #fff;
+        border-radius: 0.5rem;
+        padding: 0.25rem 0.75rem;
         transition: max-height 0.5s ease, transform 0.5s ease;
     }
 
@@ -87,7 +93,10 @@
         font-size: 64px;
         line-height: 65px;
         margin-top: 22px;
-        color: var(--raffle-primary, #33529F);
+        color: #fff;
+        background-color: #0b2848;
+        border-radius: 0.5rem;
+        padding: 0.1em 0.35em;
         transition: font-size 0.5s ease, line-height 0.5s ease, margin-bottom 0.5s ease;
         text-align: center;
         letter-spacing: 1px;
@@ -97,14 +106,17 @@
         font-family: Vintage Rotter;
         font-size: 100px;
         line-height: 100px;
-        color: var(--raffle-primary, #33529F);
+        color: #fff;
+        background-color: #0b2848;
+        border-radius: 0.5rem;
+        padding: 0.1em 0.35em;
         transition: font-size 0.5s ease, line-height 0.5s ease, margin-bottom 0.5s ease;
         text-align: center;
     }
 
     .raffle-employee-number-box {
         background-color: var(--raffle-primary, #33529F);
-        color: white;
+        color: var(--raffle-primary-text, #fff);
         padding: 20px 30px;
         display: flex;
         justify-content: space-evenly;
@@ -124,7 +136,7 @@
 
     .raffle-prize-box {
         background-color: var(--raffle-prize, #B2D6EC);
-        color: white;
+        color: var(--raffle-prize-text, #000);
         padding: 5px 60px;
         display: inline-block;
         text-transform: uppercase;
@@ -159,7 +171,10 @@
         line-height: 70px;
         margin-bottom: 20px;
         text-align: center;
-        color: var(--raffle-primary, #33529F);
+        color: #fff;
+        background-color: #0b2848;
+        border-radius: 0.5rem;
+        padding: 0.1em 0.35em;
     }
 
     .raffle-winner-name {
@@ -167,8 +182,18 @@
         text-transform: uppercase;
         font-size: 30px;
         line-height: 30px;
-        color: #000;
-        font-weight: normal;
+        color: #fff;
+        background-color: #0b2848;
+        border-radius: 0.5rem;
+        padding: 0.3em 0.6em;
+        font-weight: 600;
+    }
+
+    .raffle-message {
+        color: #fff;
+        background-color: #0b2848;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
     }
 
     /* Animaciones de fade-in suaves */
