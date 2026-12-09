@@ -495,7 +495,7 @@ export default function RaffleModal({
                                     onClick={handleConfirmWinner}
                                     disabled={isConfirming}
                                     variant="outline"
-                                    className="text-sm px-4 py-2 raffle-button"
+                                    className="text-sm px-4 py-2 rounded-lg border-transparent bg-[#0b2848] font-semibold text-white hover:bg-[#173f68]"
                                 >
                                     {isConfirming ? (
                                         <>
@@ -509,7 +509,7 @@ export default function RaffleModal({
                                     onClick={handleReraffle}
                                     disabled={isConfirming || isRaffling}
                                     variant="outline"
-                                    className="text-sm px-4 py-2 raffle-button"
+                                    className="text-sm px-4 py-2 rounded-lg border-transparent bg-[#0b2848] font-semibold text-white hover:bg-[#173f68]"
                                 >
                                     Volver a rifar
                                 </Button>
