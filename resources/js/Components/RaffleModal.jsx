@@ -402,17 +402,20 @@ export default function RaffleModal({
                         ✕
                     </button>
 
-                    <div className="raffle-title">
-                        <img 
-                            src={appearance.logo_url} 
-                            alt="Logo" 
-                            className={isLoading && !winner ? "raffle-logo-large" : "raffle-logo"} 
-                        />
+                    <div className="raffle-header">
+                        <div className="raffle-title">
+                            <img
+                                src={appearance.logo_url}
+                                alt="Logo"
+                                className={isLoading && !winner ? "raffle-logo-large" : "raffle-logo"}
+                            />
+                        </div>
+                        <p className={isLoading && !winner ? "raffle-subtitle-large" : "raffle-subtitle"}>
+                            {appearance.title}
+                        </p>
                     </div>
-                    <p className={isLoading && !winner ? "raffle-subtitle-large" : "raffle-subtitle"}>
-                        {appearance.title}
-                    </p>
 
+                    <div className="raffle-result">
                     {isSubmittingDraw && !isAnimating && (
                         <div className="raffle-message my-8 text-center text-lg font-medium" role="status">
                             Conectando con el servidor para seleccionar al ganador...
@@ -449,11 +452,14 @@ export default function RaffleModal({
                                 </p>
                             </div>
 
-                            <div className="mb-6 invisible" aria-hidden="true">
+                            <div className="raffle-winner-details invisible" aria-hidden="true">
                                 <p className="raffle-winner-text">¡Ganador!</p>
                                 <p className="raffle-winner-name">{selectedWinnerName}</p>
                             </div>
-                            <div className="mt-6 invisible" style={{ minHeight: '48px' }} aria-hidden="true" />
+                            <div className="raffle-actions invisible" aria-hidden="true">
+                                <Button variant="outline" tabIndex={-1}>Premio Entregado</Button>
+                                <Button variant="outline" tabIndex={-1}>Volver a rifar</Button>
+                            </div>
                         </>
                     )}
 
@@ -475,7 +481,7 @@ export default function RaffleModal({
                                 </p>
                             </div>
                             
-                            <div className="mb-6 raffle-fade-in-delay-2">
+                            <div className="raffle-winner-details raffle-fade-in-delay-2">
                                 <p className="raffle-winner-text">
                                     ¡Ganador!
                                 </p>
@@ -486,10 +492,9 @@ export default function RaffleModal({
 
                             {/* Botones - siempre ocupan espacio pero aparecen después de 9 segundos */}
                             <div 
-                                className={`mt-6 flex gap-3 justify-center transition-opacity duration-500 ${
+                                className={`raffle-actions transition-opacity duration-500 ${
                                     showButtons ? 'opacity-100' : 'opacity-0 pointer-events-none'
                                 }`}
-                                style={{ minHeight: '48px' }}
                             >
                                 <Button
                                     onClick={handleConfirmWinner}
@@ -521,6 +526,7 @@ export default function RaffleModal({
                             )}
                         </>
                     )}
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
