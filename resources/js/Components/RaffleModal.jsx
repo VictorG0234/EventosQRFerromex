@@ -17,6 +17,7 @@ export default function RaffleModal({
     const [attendees, setAttendees] = useState([]);
     const [currentNameIndex, setCurrentNameIndex] = useState(0);
     const [winner, setWinner] = useState(null);
+    const [selectedWinnerName, setSelectedWinnerName] = useState('');
     const [winnerEntryId, setWinnerEntryId] = useState(null);
     const [isAnimating, setIsAnimating] = useState(false);
     const [isRaffling, setIsRaffling] = useState(false);
@@ -62,6 +63,7 @@ export default function RaffleModal({
     useEffect(() => {
         if (!isOpen) {
             setWinner(null);
+            setSelectedWinnerName('');
             setWinnerEntryId(null);
             setIsAnimating(false);
             setCurrentNameIndex(0);
@@ -160,6 +162,7 @@ export default function RaffleModal({
         }
 
         setWinner(null);
+        setSelectedWinnerName(raffleResult.winner.name);
         setIsAnimating(true);
         setCurrentNameIndex(Math.floor(Math.random() * attendees.length));
 
@@ -445,6 +448,12 @@ export default function RaffleModal({
                                     {selectedPrizeCard?.prizeName || 'PREMIO'}
                                 </p>
                             </div>
+
+                            <div className="mb-6 invisible" aria-hidden="true">
+                                <p className="raffle-winner-text">¡Ganador!</p>
+                                <p className="raffle-winner-name">{selectedWinnerName}</p>
+                            </div>
+                            <div className="mt-6 invisible" style={{ minHeight: '48px' }} aria-hidden="true" />
                         </>
                     )}
 
