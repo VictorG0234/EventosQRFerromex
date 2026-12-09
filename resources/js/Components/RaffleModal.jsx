@@ -411,14 +411,14 @@ export default function RaffleModal({
                     </p>
 
                     {isSubmittingDraw && !isAnimating && (
-                        <div className="my-8 text-center text-lg font-medium" role="status">
+                        <div className="raffle-message my-8 text-center text-lg font-medium" role="status">
                             Conectando con el servidor para seleccionar al ganador...
                         </div>
                     )}
 
                     {drawError && !isRaffling && !winner && (
-                        <div className="my-6 text-center" role="alert">
-                            <p className="mb-4 text-sm text-red-600">{drawError}</p>
+                        <div className="raffle-message my-6 text-center" role="alert">
+                            <p className="mb-4 text-sm">{drawError}</p>
                             <Button
                                 onClick={drawNeedsReload ? () => window.location.reload() : startRaffleAnimation}
                                 variant="outline"
@@ -506,7 +506,7 @@ export default function RaffleModal({
                                 </Button>
                             </div>
                             {confirmationError && (
-                                <p className="mt-3 text-center text-sm text-red-600" role="alert">
+                                <p className="raffle-message mt-3 text-center text-sm" role="alert">
                                     {confirmationError}
                                 </p>
                             )}

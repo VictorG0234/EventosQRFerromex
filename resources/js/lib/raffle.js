@@ -17,13 +17,28 @@ export function resolveRaffleSettings(settings) {
     return { ...DEFAULT_RAFFLE_SETTINGS, ...(settings || {}) };
 }
 
+function contrastingTextColor(color) {
+    const components = color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (!components) return '#ffffff';
+
+    const [red, green, blue] = components.slice(1).map((component) => {
+        const value = parseInt(component, 16) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+
+    return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
 // Variables CSS que consumen las clases .raffle-* de app.css
 export function raffleStyleVars(settings) {
     const s = resolveRaffleSettings(settings);
 
     return {
         '--raffle-primary': s.primary_color,
+        '--raffle-primary-text': contrastingTextColor(s.primary_color),
         '--raffle-prize': s.prize_color,
+        '--raffle-prize-text': contrastingTextColor(s.prize_color),
         '--raffle-accent': s.accent_color,
         '--raffle-bg-image': `url("${s.background_url}")`,
     };
