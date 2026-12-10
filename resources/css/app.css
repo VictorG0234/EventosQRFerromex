@@ -85,8 +85,7 @@
         flex-shrink: 0;
     }
 
-    .raffle-logo,
-    .raffle-logo-large {
+    .raffle-logo {
         width: auto;
         max-width: 100%;
         object-fit: contain;
@@ -99,10 +98,6 @@
     .raffle-logo {
         max-height: 60px;
         display: none;
-    }
-
-    .raffle-logo-large {
-        max-height: min(8vh, 90px);
     }
 
     .raffle-subtitle,
