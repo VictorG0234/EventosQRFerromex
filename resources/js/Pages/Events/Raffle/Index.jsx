@@ -67,14 +67,16 @@ export default function RaffleIndex({ auth, event, prizes, statistics, public_ra
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                        <button
-                            type="button"
-                            onClick={resetRaffles}
-                            disabled={resetForm.processing}
-                            className="inline-flex items-center rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {resetForm.processing ? 'Reiniciando...' : 'Reiniciar rifas'}
-                        </button>
+                        <div hidden>
+                            <button
+                                type="button"
+                                onClick={resetRaffles}
+                                disabled={resetForm.processing}
+                                className="inline-flex items-center rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {resetForm.processing ? 'Reiniciando...' : 'Reiniciar rifas'}
+                            </button>
+                        </div>
                         <Link
                             href={route('events.raffle.settings.edit', event.id)}
                             className="inline-flex items-center px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-md transition-colors"
