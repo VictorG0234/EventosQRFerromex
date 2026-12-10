@@ -24,7 +24,6 @@ export default function RaffleModal({
     const [isLoading, setIsLoading] = useState(true);
     const [showButtons, setShowButtons] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
-    const [isSubmittingDraw, setIsSubmittingDraw] = useState(false);
     const [drawError, setDrawError] = useState(null);
     const [drawNeedsReload, setDrawNeedsReload] = useState(false);
     const [confirmationError, setConfirmationError] = useState(null);
@@ -71,7 +70,6 @@ export default function RaffleModal({
             setIsLoading(true);
             setShowButtons(false);
             setIsConfirming(false);
-            setIsSubmittingDraw(false);
             setDrawError(null);
             setDrawNeedsReload(false);
             setConfirmationError(null);
@@ -107,7 +105,6 @@ export default function RaffleModal({
         }
 
         setIsRaffling(true);
-        setIsSubmittingDraw(true);
         setDrawError(null);
         setDrawNeedsReload(false);
         setConfirmationError(null);
@@ -129,7 +126,6 @@ export default function RaffleModal({
             }
         } catch (error) {
             setIsRaffling(false);
-            setIsSubmittingDraw(false);
 
             const errorMessage = error.response?.status === 419
                 ? 'La sesión expiró antes de iniciar el sorteo. No se inició la animación ni se confirmó un ganador. Recarga la página e inicia sesión de nuevo.'
@@ -142,8 +138,6 @@ export default function RaffleModal({
             setDrawNeedsReload(error.response?.status === 419);
             return;
         }
-
-        setIsSubmittingDraw(false);
 
         // Reproducir audio al iniciar la rifa
         if (audioRef.current && appearance.sound_enabled) {
@@ -416,12 +410,6 @@ export default function RaffleModal({
                     </div>
 
                     <div className="raffle-result">
-                    {isSubmittingDraw && !isAnimating && (
-                        <div className="raffle-message my-8 text-center text-lg font-medium" role="status">
-                            Conectando con el servidor para seleccionar al ganador...
-                        </div>
-                    )}
-
                     {drawError && !isRaffling && !winner && (
                         <div className="raffle-message my-6 text-center" role="alert">
                             <p className="mb-4 text-sm">{drawError}</p>
