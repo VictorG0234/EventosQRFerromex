@@ -203,25 +203,27 @@ export default function Index({ auth, event, guests, filters, flash }) {
                                 </div>
                                 
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={resetAttendance}
-                                        disabled={resettingAttendance}
-                                        className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
-                                    >
-                                        {resettingAttendance ? 'Reiniciando...' : 'Reiniciar asistencias'}
-                                    </button>
-                                    {/* TEMPORAL: botones de prueba, retirar antes de producción */}
-                                    {[100, 85].map((pct) => (
+                                    <div hidden>
                                         <button
-                                            key={pct}
                                             type="button"
-                                            onClick={() => simulateAttendance(pct)}
-                                            className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-white bg-amber-600 hover:bg-amber-700"
+                                            onClick={resetAttendance}
+                                            disabled={resettingAttendance}
+                                            className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
                                         >
-                                            {pct}% asistencia
+                                            {resettingAttendance ? 'Reiniciando...' : 'Reiniciar asistencias'}
                                         </button>
-                                    ))}
+                                        {/* TEMPORAL: botones de prueba, retirar antes de producción */}
+                                        {[100, 85].map((pct) => (
+                                            <button
+                                                key={pct}
+                                                type="button"
+                                                onClick={() => simulateAttendance(pct)}
+                                                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-white bg-amber-600 hover:bg-amber-700"
+                                            >
+                                                {pct}% asistencia
+                                            </button>
+                                        ))}
+                                    </div>
                                     <div className="flex items-center w-full sm:w-auto">
                                         <FunnelIcon className="h-4 w-4 text-gray-400 dark:text-gray-500 mr-2" />
                                         <select
