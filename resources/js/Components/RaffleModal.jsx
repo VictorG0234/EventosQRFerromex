@@ -42,7 +42,7 @@ export default function RaffleModal({
     useEffect(() => {
         if (!isLoading && attendees.length > 0 && !isRaffling && !isAnimating && !winner && isOpen && !autoStartedRef.current) {
             autoStartedRef.current = true;
-            // Delay para que se complete la transición del logo y título antes de iniciar la animación
+            // Esperar a que se complete la transición del título antes de iniciar la animación
             setTimeout(() => {
                 startRaffleAnimation();
             }, 600);
@@ -397,13 +397,6 @@ export default function RaffleModal({
                     </button>
 
                     <div className="raffle-header">
-                        <div className="raffle-title">
-                            <img
-                                src={appearance.logo_url}
-                                alt="Logo"
-                                className={isLoading && !winner ? "raffle-logo-large" : "raffle-logo"}
-                            />
-                        </div>
                         <p className={isLoading && !winner ? "raffle-subtitle-large" : "raffle-subtitle"}>
                             {appearance.title}
                         </p>
