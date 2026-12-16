@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
+import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
     EnvelopeIcon,
@@ -16,21 +17,83 @@ export default function Index({ event, statistics, guests, auth }) {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState(null);
     const [confirmText, setConfirmText] = useState('');
+    const [bulkStatus, setBulkStatus] = useState(null);
+    const mounted = useRef(true);
 
-    const sendBulkWelcome = () => {
-        if (confirmText !== CONFIRM_WORD) return;
+    useEffect(() => {
+        mounted.current = true;
+        axios.get(route('events.emails.bulk-welcome.status', event.id), { skipSessionExpiredReload: true })
+            .then(({ data }) => {
+                if (mounted.current) setBulkStatus(data);
+            })
+            .catch(() => {
+                if (mounted.current) setMessage({ type: 'error', text: 'No se pudo consultar el estado del envío masivo. Recarga la página.' });
+            });
+
+        return () => { mounted.current = false; };
+    }, [event.id]);
+
+    useEffect(() => {
+        if (!loading) return;
+        const warnBeforeLeaving = (event) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', warnBeforeLeaving);
+        return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+    }, [loading]);
+
+    const sendBulkWelcome = async () => {
+        if (loading || confirmText !== CONFIRM_WORD || !bulkStatus?.pending) return;
         setLoading(true);
-        router.post(route('events.emails.bulk-welcome', event.id), { confirmation: confirmText }, {
-            onSuccess: () => {
-                setConfirmText('');
-                setMessage({ type: 'success', text: 'Emails de bienvenida enviados exitosamente' });
-                setLoading(false);
-            },
-            onError: () => {
-                setMessage({ type: 'error', text: 'Error al enviar emails de bienvenida' });
-                setLoading(false);
+        setMessage(null);
+
+        try {
+            while (mounted.current) {
+                const { data } = await axios.post(route('events.emails.bulk-welcome', event.id),
+                    { confirmation: CONFIRM_WORD }, { skipSessionExpiredReload: true });
+                if (!mounted.current) return;
+
+                setBulkStatus(data.summary);
+                if (data.result === 'uncertain') {
+                    setMessage({ type: 'error', text: 'Envío detenido: no se pudo confirmar el resultado de una invitación. Revísala antes de intentar nuevamente.' });
+                    return;
+                }
+                if (data.result === 'complete' || data.summary.pending === 0) {
+                    setConfirmText('');
+                    setMessage({ type: data.summary.failed || data.summary.uncertain ? 'error' : 'success',
+                        text: data.summary.failed || data.summary.uncertain
+                            ? 'Procesamiento terminado con invitaciones que requieren revisión.'
+                            : 'Procesamiento terminado. El transporte de correo no garantiza la entrega en la bandeja.' });
+                    return;
+                }
             }
-        });
+        } catch (error) {
+            if (mounted.current) {
+                setBulkStatus(null);
+                setMessage({ type: 'error', text: 'El proceso se detuvo. La última invitación puede estar en curso o sin confirmar; recarga para revisar el estado antes de continuar.' });
+            }
+        } finally {
+            if (mounted.current) setLoading(false);
+        }
+    };
+
+    const resetFailed = async () => {
+        if (loading || confirmText !== CONFIRM_WORD) return;
+        setLoading(true);
+        setMessage(null);
+        try {
+            const { data } = await axios.post(route('events.emails.bulk-welcome.reset-failed', event.id),
+                { confirmation: CONFIRM_WORD }, { skipSessionExpiredReload: true });
+            if (mounted.current) {
+                setBulkStatus(data);
+                setMessage({ type: 'success', text: 'Las invitaciones no procesadas vuelven a estar pendientes. Los resultados sin confirmar no se modificaron.' });
+            }
+        } catch (error) {
+            if (mounted.current) setMessage({ type: 'error', text: 'No se pudieron habilitar las invitaciones para reintento.' });
+        } finally {
+            if (mounted.current) setLoading(false);
+        }
     };
 
     const tabs = [
@@ -205,8 +268,37 @@ export default function Index({ event, statistics, guests, auth }) {
                                         <div className="border border-gray-200 rounded-lg p-6 max-w-xl">
                                             <h4 className="font-medium text-gray-900 mb-2">Emails de Bienvenida</h4>
                                             <p className="text-sm text-gray-600 mb-4">
-                                                Envía la invitación con código QR a todos los invitados con email.
+                                                Envía invitaciones pendientes con código QR. Mantén esta página abierta durante el proceso;
+                                                las invitaciones registradas como enviadas se omiten. Los envíos anteriores que no se
+                                                hayan registrado pueden repetirse.
                                             </p>
+                                            {bulkStatus && (
+                                                <div className="mb-4 text-sm text-gray-700 space-y-1" role="status">
+                                                    <p>Pendientes: {bulkStatus.pending} · Registrados como enviados: {bulkStatus.sent}</p>
+                                                    <p>Sin correo: {bulkStatus.without_email} · No procesados: {bulkStatus.failed} · En curso o sin confirmar: {bulkStatus.uncertain}</p>
+                                                    <p>El registro de envío no garantiza la entrega en la bandeja de entrada.</p>
+                                                    {!bulkStatus.can_send && (
+                                                        <p className="font-semibold text-red-700">El transporte configurado no permite confirmar envíos reales. Revisa la configuración de correo del servidor.</p>
+                                                    )}
+                                                </div>
+                                            )}
+                                            {bulkStatus?.needs_review.length > 0 && (
+                                                <div className="mb-4 max-h-48 overflow-auto rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                                                    <p className="font-semibold">Invitaciones que requieren revisión (máximo 100):</p>
+                                                    <ul className="mt-2 list-disc pl-5">
+                                                        {bulkStatus.needs_review.map((guest) => (
+                                                            <li key={guest.numero_empleado}>
+                                                                {guest.numero_empleado} - {guest.nombre_completo}: {guest.error_code === 'invalid_email'
+                                                                    ? 'correo inválido'
+                                                                    : guest.error_code === 'missing_qr'
+                                                                        ? 'QR no disponible'
+                                                                        : 'en curso o resultado sin confirmar'}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                    <p className="mt-2">No se reintentan automáticamente. Revisa el correo y los registros antes de reenviar.</p>
+                                                </div>
+                                            )}
                                             <label className="block text-sm font-medium text-gray-700">
                                                 Para confirmar, escribe <span className="font-mono font-bold">{CONFIRM_WORD}</span>
                                             </label>
@@ -220,12 +312,22 @@ export default function Index({ event, statistics, guests, auth }) {
                                             />
                                             <button
                                                 onClick={sendBulkWelcome}
-                                                disabled={loading || statistics.guests_with_email === 0 || confirmText !== CONFIRM_WORD}
+                                                disabled={loading || !bulkStatus?.pending || !bulkStatus.can_send || confirmText !== CONFIRM_WORD}
                                                 className="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
                                                 <EnvelopeIcon className="h-4 w-4 mr-2" />
-                                                Enviar a {statistics.guests_with_email} invitados
+                                                {loading ? 'Procesando invitaciones...' : `Enviar a ${bulkStatus?.pending ?? 0} invitados pendientes`}
                                             </button>
+                                            {bulkStatus?.failed > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={resetFailed}
+                                                    disabled={loading || confirmText !== CONFIRM_WORD}
+                                                    className="mt-2 w-full rounded-md border border-amber-600 px-4 py-2 text-sm font-medium text-amber-800 disabled:opacity-50"
+                                                >
+                                                    Habilitar reintento de invitaciones no procesadas
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

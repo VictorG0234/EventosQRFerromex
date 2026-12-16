@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Services\EmailService;
+use App\Services\BulkInvitationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -75,7 +76,7 @@ class EmailController extends Controller
     /**
      * Send welcome emails to all guests
      */
-    public function sendBulkWelcomeEmails(Request $request, Event $event)
+    public function sendBulkWelcomeEmails(Request $request, Event $event, BulkInvitationService $bulkInvitations)
     {
         $this->authorize('update', $event);
 
@@ -85,23 +86,30 @@ class EmailController extends Controller
             'confirmation.*' => 'Debes escribir "envio-masivo" para confirmar el envío masivo.',
         ]);
 
-        $guests = $event->guests()->whereNotNull('correo')->get();
-        $sent = 0;
-        $failed = 0;
-
-        foreach ($guests as $guest) {
-            if ($this->emailService->sendGuestWelcomeEmail($guest)) {
-                $sent++;
-            } else {
-                $failed++;
-            }
+        if (!$bulkInvitations->canSend()) {
+            return response()->json(['error' => 'El transporte de correo configurado no permite confirmar envíos reales.'], 422);
         }
 
         return response()->json([
-            'message' => "Welcome emails processed: {$sent} sent, {$failed} failed",
-            'sent' => $sent,
-            'failed' => $failed
+            'result' => $bulkInvitations->processNext($event),
+            'summary' => $bulkInvitations->summary($event),
         ]);
+    }
+
+    public function bulkWelcomeStatus(Event $event, BulkInvitationService $bulkInvitations)
+    {
+        $this->authorize('update', $event);
+
+        return response()->json($bulkInvitations->summary($event));
+    }
+
+    public function resetFailedBulkWelcome(Request $request, Event $event, BulkInvitationService $bulkInvitations)
+    {
+        $this->authorize('update', $event);
+        $request->validate(['confirmation' => ['required', 'in:envio-masivo']]);
+        $bulkInvitations->resetFailed($event);
+
+        return response()->json($bulkInvitations->summary($event));
     }
 
     /**

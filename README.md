@@ -51,6 +51,12 @@ Cada invitado tiene:
 - Categorías de premios a los que puede acceder
 - Estado de asistencia
 
+### Envío masivo de invitaciones
+- Ejecutar las migraciones antes de usar esta función. El envío se procesa desde el navegador, una invitación por solicitud; mantener la página abierta.
+- Requiere un transporte de correo real configurado; no utiliza el transporte `log`, `array` ni `failover`.
+- Se omiten invitados registrados como enviados; los envíos anteriores no registrados podrían repetirse. Los correos inválidos y QR faltantes pueden habilitarse para reintento tras corregirlos.
+- Los intentos en curso o sin confirmar no se reenvían automáticamente; revisar el transporte y sus registros para evitar duplicados. Un envío registrado no garantiza la entrega en la bandeja.
+
 ### Sistema de Rifas
 - Premios organizados por categorías
 - Solo invitados con asistencia confirmada pueden participar
