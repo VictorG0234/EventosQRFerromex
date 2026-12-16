@@ -175,6 +175,8 @@ Route::middleware('auth')->group(function () {
     Route::get('events/{event}/emails/preview-invitation/{guest}', [EmailController::class, 'previewInvitation'])->name('events.emails.preview-invitation');
     Route::post('events/{event}/emails/welcome/{guest}', [EmailController::class, 'sendWelcomeEmail'])->name('events.emails.welcome');
     Route::post('events/{event}/emails/bulk-welcome', [EmailController::class, 'sendBulkWelcomeEmails'])->name('events.emails.bulk-welcome');
+    Route::get('events/{event}/emails/bulk-welcome/status', [EmailController::class, 'bulkWelcomeStatus'])->name('events.emails.bulk-welcome.status');
+    Route::post('events/{event}/emails/bulk-welcome/reset-failed', [EmailController::class, 'resetFailedBulkWelcome'])->name('events.emails.bulk-welcome.reset-failed');
     Route::post('events/{event}/emails/reminder', [EmailController::class, 'sendEventReminder'])->name('events.emails.reminder');
     Route::post('events/{event}/emails/custom-message', [EmailController::class, 'sendCustomMessage'])->name('events.emails.custom-message');
     Route::post('events/{event}/emails/summary', [EmailController::class, 'sendEventSummary'])->name('events.emails.summary');
