@@ -8,6 +8,7 @@ use App\Models\Guest;
 use App\Models\RaffleEntry;
 use App\Models\RaffleLog;
 use App\Services\RaffleService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -1577,8 +1578,11 @@ class RaffleController extends Controller
         $logs = RaffleLog::where('event_id', $event->id)
             ->with(['prize', 'guest', 'user'])
             ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($log) {
+            ->get();
+        $prizeNames = $this->raffleLogPrizeNames($event, $logs);
+
+        $logs = $logs
+            ->map(function ($log) use ($prizeNames) {
                 return [
                     'id' => $log->id,
                     'raffle_type' => $log->raffle_type,
@@ -1586,7 +1590,7 @@ class RaffleController extends Controller
                     'created_at' => $log->created_at->format('d/m/Y H:i:s'),
                     'prize' => $log->prize ? [
                         'id' => $log->prize->id,
-                        'name' => $log->prize->name,
+                        'name' => $prizeNames[$log->id],
                     ] : null,
                     'guest' => $log->guest ? [
                         'id' => $log->guest->id,
@@ -1625,8 +1629,11 @@ class RaffleController extends Controller
         $logs = RaffleLog::where('event_id', $event->id)
             ->with(['prize', 'guest', 'user'])
             ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($log) {
+            ->get();
+        $prizeNames = $this->raffleLogPrizeNames($event, $logs);
+
+        $logs = $logs
+            ->map(function ($log) use ($prizeNames) {
                 return [
                     'id' => $log->id,
                     'raffle_type' => $log->raffle_type,
@@ -1634,7 +1641,7 @@ class RaffleController extends Controller
                     'created_at' => $log->created_at->format('Y-m-d H:i:s'),
                     'prize' => $log->prize ? [
                         'id' => $log->prize->id,
-                        'name' => $log->prize->name,
+                        'name' => $prizeNames[$log->id],
                     ] : null,
                     'guest' => $log->guest ? [
                         'id' => $log->guest->id,
@@ -1695,6 +1702,35 @@ class RaffleController extends Controller
             ->header('Content-Type', 'text/csv; charset=UTF-8')
             ->header('Content-Disposition', "attachment; filename=\"{$filename}\"")
             ->header('Content-Transfer-Encoding', 'binary');
+    }
+
+    private function raffleLogPrizeNames(Event $event, Collection $logs): array
+    {
+        $generalLogs = $logs->where('raffle_type', 'general')->where('confirmed', true);
+        $confirmedCounts = $generalLogs->countBy(fn ($log) => $log->prize_id.':'.$log->guest_id);
+        $entries = RaffleEntry::where('event_id', $event->id)
+            ->where('status', 'won')
+            ->whereIn('prize_id', $generalLogs->pluck('prize_id')->unique())
+            ->whereIn('guest_id', $generalLogs->pluck('guest_id')->unique())
+            ->with('generalRafflePrize')
+            ->get()
+            ->groupBy(fn ($entry) => $entry->prize_id.':'.$entry->guest_id);
+
+        return $logs->mapWithKeys(function ($log) use ($entries, $confirmedCounts) {
+            if ($log->raffle_type !== 'general') {
+                return [$log->id => $log->prize?->name];
+            }
+
+            $key = $log->prize_id.':'.$log->guest_id;
+            $matches = $entries->get($key, collect());
+            if (!$log->confirmed || $confirmedCounts->get($key, 0) !== 1 || $matches->count() !== 1) {
+                return [$log->id => 'No disponible'];
+            }
+
+            $entry = $matches->first();
+
+            return [$log->id => $entry->generalRafflePrize?->name ?? 'Sin premio asignado'];
+        })->all();
     }
 
     /**

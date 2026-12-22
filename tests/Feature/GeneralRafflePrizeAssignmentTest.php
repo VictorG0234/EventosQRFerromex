@@ -8,6 +8,7 @@ use App\Models\GeneralRafflePrize;
 use App\Models\Guest;
 use App\Models\Prize;
 use App\Models\RaffleEntry;
+use App\Models\RaffleLog;
 use App\Models\User;
 use App\Services\RaffleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,6 +64,58 @@ class GeneralRafflePrizeAssignmentTest extends TestCase
             'participated_at' => now(),
             'drawn_at' => now(),
         ]);
+    }
+
+    public function test_raffle_logs_and_csv_show_assigned_prizes_without_guessing_historical_prizes(): void
+    {
+        $owner = $this->owner();
+        $event = $this->event($owner);
+        $general = app(RaffleService::class)->getOrCreateGeneralRafflePrize($event);
+        $winner = $this->guest($event, '101');
+        $this->legacyWinner($event, $winner)->update([
+            'general_raffle_prize_id' => $this->prize($event, 'Bicicleta')->id,
+        ]);
+        $unassigned = $this->guest($event, '102');
+        $this->legacyWinner($event, $unassigned);
+        $replaced = $this->guest($event, '103');
+        $publicGuest = $this->guest($event, '104');
+        $publicPrize = Prize::create(['event_id' => $event->id, 'name' => 'Televisión', 'stock' => 1, 'active' => true]);
+        $ambiguous = $this->guest($event, '105');
+        $this->legacyWinner($event, $ambiguous)->update([
+            'general_raffle_prize_id' => $this->prize($event, 'Reloj')->id,
+        ]);
+
+        foreach ([
+            [$winner, $general, 'general', true],
+            [$unassigned, $general, 'general', true],
+            [$replaced, $general, 'general', false],
+            [$publicGuest, $publicPrize, 'public', false],
+            [$ambiguous, $general, 'general', true],
+            [$ambiguous, $general, 'general', true],
+        ] as $index => [$guest, $prize, $type, $confirmed]) {
+            $log = RaffleLog::create([
+                'event_id' => $event->id, 'user_id' => $owner->id, 'guest_id' => $guest->id,
+                'prize_id' => $prize->id, 'raffle_type' => $type, 'confirmed' => $confirmed,
+            ]);
+            $log->created_at = now()->subMinutes($index);
+            $log->save();
+        }
+
+        $this->actingAs($owner)->get(route('events.raffle.logs-page', $event))
+            ->assertOk()->assertInertia(fn ($page) => $page->has('logs', 6)
+                ->where('logs.0.prize.name', 'Bicicleta')
+                ->where('logs.1.prize.name', 'Sin premio asignado')
+                ->where('logs.2.prize.name', 'No disponible')
+                ->where('logs.3.prize.name', 'Televisión')
+                ->where('logs.4.prize.name', 'No disponible')
+                ->where('logs.5.prize.name', 'No disponible'));
+
+        $csv = $this->get(route('events.raffle.export-winners', $event))->assertOk()->getContent();
+        $this->assertStringContainsString('Bicicleta', $csv);
+        $this->assertStringContainsString('Sin premio asignado', $csv);
+        $this->assertStringContainsString('No disponible', $csv);
+        $this->assertStringContainsString('Televisión', $csv);
+        $this->assertStringNotContainsString('Reloj', $csv);
     }
 
     public function test_draw_assigns_distinct_active_prizes_and_persists_names(): void
